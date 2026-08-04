@@ -50,7 +50,9 @@ uint16_t audiobuff[BUFF_LEN]; // THE audio buffer
 //---MIDI Interface variables
 uint8_t rx_buff[3];
 uint8_t MIDI_rx[3];
-uint8_t MIDIcmd;
+uint8_t cmdType=0;
+uint8_t msgChannel=MIDI_CHANNEL;
+uint8_t targetChannel=MIDI_CHANNEL;
 uint8_t MIDInote;
 uint8_t MIDIvel;
 
@@ -104,77 +106,84 @@ void HAL_I2S_TxCpltCallback(I2S_HandleTypeDef *hi2s2) {
 // (the HAL_NVIC_SetPriority in HAL_UART_MspInit must be set to 0!)
 void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart) {
 
-  //ignore 0xFx commands
-	if (rx_buff[0] >= 0xF0) {
-		//reset the interrupt for the MIDI port
-		HAL_UART_Receive_IT(&huart1, rx_buff, 1);
-		return;
-	}
+    // 1. Ignore 0xFx (System Common/Realtime) commands
+    if (rx_buff[0] >= 0xF0) {
+        HAL_UART_Receive_IT(&huart1, rx_buff, 1);
+        return;
+    }
 
+    // 2. Save a command byte to MIDI_rx[0]
+    if (rx_buff[0] & 0x80) {
+        MIDI_rx[0] = rx_buff[0];
+        noteByteFlag = 0; // Clear the flag
+        HAL_UART_Receive_IT(&huart1, rx_buff, 1);
+        return;
+    }
 
+    // 3. When we get here we are saving a note Velocity or CC value
+    if (noteByteFlag) {
+        noteByteFlag = 0;
+        MIDI_rx[2] = rx_buff[0];
 
-//save a command byte to MIDI_rx[0]
-	if (rx_buff[0] & 0x80) {
-		MIDI_rx[0] = rx_buff[0];
-		noteByteFlag = 0;// clear the flag
-		HAL_UART_Receive_IT(&huart1, rx_buff, 1);
-		return;
-	}
+        // Re-arm interrupt BEFORE processing to prevent missing bytes
+        HAL_UART_Receive_IT(&huart1, rx_buff, 1);
 
-//when we get here we are saving a note Velocity or CC value
-	if (noteByteFlag) {
-		noteByteFlag = 0;
-		MIDI_rx[2] = rx_buff[0];
-		HAL_UART_Receive_IT(&huart1, rx_buff, 1);
-		procMIDI();//we have three bytes, LET's GO PROCESS THEM!
-		return;
-	}
+        // Process the complete 3-byte message
+        procMIDI();
+        return;
+    }
 
-	//if we get to here, then we must be rx'ing a MIDI note or Control Change number
-	MIDI_rx[1] = rx_buff[0];
-	noteByteFlag = 1;//set flag so we stop at above evaluation
-	HAL_UART_Receive_IT(&huart1, rx_buff, 1);
-
+    // 4. If we get here, then we must be rx'ing a MIDI note or Control Change number
+    MIDI_rx[1] = rx_buff[0];
+    noteByteFlag = 1; // Set flag so we stop at above evaluation
+    HAL_UART_Receive_IT(&huart1, rx_buff, 1);
 }
 
 
 
 
 void procMIDI(void) {
+	// Isolieren des Befehlstyps (obere 4 Bits, z. B. 0x90)
+	  cmdType = MIDI_rx[0] & 0xF0;
 
-	MIDIcmd = MIDI_rx[0];
+	// Isolieren des Kanals (untere 4 Bits, 0 bis 15)
+	  msgChannel = MIDI_rx[0] & 0x0F;
+    // Wenn die Nachricht nicht für unseren eingestellten Kanal ist, ignorieren
+	if (msgChannel != targetChannel) {
+	      HAL_UART_Receive_IT(&huart1, rx_buff, 1);
+	      return;
+	}
 	MIDInote = MIDI_rx[1];
 	MIDIvel = MIDI_rx[2];
+	// 1. Note Off via Note On mit Velocity 0
+	if ((cmdType == 0x90) && (!MIDIvel)) {
+	     MIDInoteOff(MIDInote);
+	     HAL_UART_Receive_IT(&huart1, rx_buff, 1);
+	     return;
+	}
 
-	if ((!MIDIvel) && (MIDIcmd == 0x90)) {
+
+	if (cmdType == 0x80) {
 		MIDInoteOff(MIDInote);
 		HAL_UART_Receive_IT(&huart1, rx_buff, 1);
 		return;
 	}
 
 
-
-	if (MIDIcmd == 0x80) {
-		MIDInoteOff(MIDInote);
-		HAL_UART_Receive_IT(&huart1, rx_buff, 1);
-		return;
-	}
-
-
-	if (MIDIcmd == 0x90) {
+	if (cmdType == 0x90) {
 		MIDInoteOn(MIDInote);
 		HAL_UART_Receive_IT(&huart1, rx_buff, 1);
 		return;
 	}
 
 
-	if (MIDIcmd == 0xB0) {
+	if (cmdType == 0xB0) {
 		ProcessRXdMidiCCs();
 		HAL_UART_Receive_IT(&huart1, rx_buff, 1);
 		return;
 	}
 
-	if (MIDIcmd == 0xE0) {
+	if (cmdType == 0xE0) {
 		doPitchBnd();
 		HAL_UART_Receive_IT(&huart1, rx_buff, 1);
 		return;

@@ -23,7 +23,8 @@ void ProcessRXdMidiCCs(void);
 
 
 /* Private variables -----------------------------------------------*/
-extern uint8_t MIDIcmd;
+extern uint8_t cmdType;
+extern uint8_t msgChannel;
 extern uint8_t MIDInote;
 extern uint8_t MIDIvel;
 
@@ -32,7 +33,7 @@ extern uint8_t MIDIvel;
 /*-----------------------------------------------------------------------------*/
 void ProcessRXdMidiCCs()
 {
-  if(MIDIcmd==0xB0){
+  if(cmdType==0xB0){
 
 	uint8_t val = MIDIvel;
 
