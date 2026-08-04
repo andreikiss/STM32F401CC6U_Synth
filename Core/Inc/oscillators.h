@@ -21,6 +21,8 @@
 #include <stdbool.h>
 #include "CONSTANTS.h"
 #include "math_tools.h"
+#include "adsr.h"
+
 
 /*-------------------------------------------------------*/
 enum timbre { BASIC_SAW = 0, BASIC_SQR, BASIC_TRIANG, BASIC_SINE, MORPHSAW, PULSE, LAST_SOUND };
@@ -38,16 +40,37 @@ typedef struct
     float out;
 } Oscillator_t;
 
+typedef struct {
+    uint8_t      note;          // Active MIDI note number (0 if free)
+    Oscillator_t osc;           // Independent oscillator state per voice
+    ADSR_t       amp_EG;        // Independent Amp Envelope per voice
+    ADSR_t       filterEG;      // Independent Filter Envelope per voice
+    float        velocity;      // Velocity volume scaler (0.0 to 1.0)
+    float        base_frequency; // <-- ADD THIS LINE HERE
+} SynthVoice_t;
+
+
+extern SynthVoice_t voices[MAX_VOICES];
+extern float global_timbre;
+extern float global_color;
 /* Exported Functions */
 void osc_init(Oscillator_t * op, float_t amp, float_t freq);
 float Braids_Process(Oscillator_t * op);
-void osc_set_timbre(Oscillator_t * op, uint8_t val);
-void osc_set_color(Oscillator_t * op, uint8_t val);
+void osc_set_timbre(uint8_t val);
+void osc_set_color(uint8_t val);
 float_t BasicTriangle(Oscillator_t * op);
 float_t FLTR_Triangle_LFO(Oscillator_t * op);
 void init_sine_lut(); // <--- ADD THIS LINE
 
+// Inside oscillators.h (at the very bottom, before #endif)
+extern SynthVoice_t voices[MAX_VOICES];
+extern float global_timbre;
+extern float global_color;
 
+// Add these so parameterFuncs.c and waveGen.c link correctly
+extern Oscillator_t vibr_lfo;
+extern Oscillator_t pwm_lfo;
+extern Oscillator_t filt_lfo;
 
 
 #endif /* INC_OSCILLATORS_H_ */

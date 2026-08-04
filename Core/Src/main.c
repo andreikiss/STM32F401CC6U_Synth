@@ -66,11 +66,19 @@ uint8_t bendRange=6;
 float bendFactor=1.0f;
 
 static bool legatoOn=true;
-
-extern Oscillator_t 		op1 ;
+Oscillator_t vibr_lfo;
+Oscillator_t pwm_lfo;
+Oscillator_t filt_lfo;
+extern Oscillator_t 		op1 ;  //obsolete
 extern ADSR_t amp_EG;
 extern ADSR_t 			filterEG;
 
+
+SynthVoice_t voices[MAX_VOICES];
+
+// Global control parameters altered by your MIDI CCs
+float global_timbre = 0.5f;
+float global_color = 0.0f;
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -81,7 +89,7 @@ static void MX_I2S2_Init(void);
 static void MX_USART1_UART_Init(void);
 /* USER CODE BEGIN PFP */
 void procMIDI(void);
-void MIDInoteOn(uint8_t note);
+void MIDInoteOn(uint8_t note, uint8_t velocity);
 void MIDInoteOff(uint8_t note);
 void doPitchBnd(void);
 void legatoOn_set(uint8_t val);
@@ -171,7 +179,7 @@ void procMIDI(void) {
 
 
 	if (cmdType == 0x90) {
-		MIDInoteOn(MIDInote);
+		MIDInoteOn(MIDInote, MIDIvel);
 		HAL_UART_Receive_IT(&huart1, rx_buff, 1);
 		return;
 	}
@@ -193,89 +201,56 @@ void procMIDI(void) {
 
 //MUST CHANGE "HAL_NVIC_SetPriorityGrouping(NVIC_PRIORITYGROUP_0);"
 // from <hal_msp.c> to "NVIC_PRIORITYGROUP_3" or major glitching will happen!!
-void MIDInoteOn(uint8_t note)
-{
-		  if (!noteCount) {
-		  voice [0] = note;
-				//restart the EGs at EG.value_ =0.01 if EG was in RELEASE mode
-				if(amp_EG.state_== RELEASE){
-				amp_EG.value_ = 0.1;
-				filterEG.value_ = 0.1;
-				}
-
-		    ADSR_keyOn(&amp_EG);
-		    ADSR_keyOn(&filterEG);
-		    currNote = voice[0];
-		    noteCount++;
-		    return;
-		  }
-
-	for (int i = 0; i < 16; i++) {
-    if (!voice[i]){
-      voice[i] = note;
-      currNote = voice[i];
-				if(!legatoOn)
-				{
-				amp_EG.value_ = 0.1;
-				ADSR_keyOn(&amp_EG);
-				filterEG.value_ = 0.1;
-				ADSR_keyOn(&filterEG);
-				}
-      noteCount++;
-      break;
-      }
+void MIDInoteOn(uint8_t note, uint8_t velocity) {
+    // 1. If note is already playing on a voice, ignore duplicate press
+    for (int i = 0; i < MAX_VOICES; i++) {
+        if (voices[i].note == note) return;
     }
-  }
 
-void MIDInoteOff(uint8_t note)
-{
-  if (note == currNote && noteCount>1) {
-		for (int i = 0; i < 16; i++) {
-      if (note == voice[i]) {
-      currNote = voice[i - 1];
-					if(!legatoOn) //retrigger the EG if legato is On
-					{
-					amp_EG.value_ = 0.1;
-					ADSR_keyOn(&amp_EG);
-					filterEG.value_ = 0.1;
-					ADSR_keyOn(&filterEG);
-					}
-	    voice[i] = 0;
-	    noteCount--;
-	    break;
-      }
+    // 2. Find an empty voice slot
+    for (int i = 0; i < MAX_VOICES; i++) {
+        if (voices[i].note == 0) {
+            voices[i].note = note;
 
-    }
-          return;
-  }
+            // Calculate and assign target voice frequency based on note number
+            //float freq = 440.0f * powf(2.0f, (note - 69) / 12.0f);
+            voices[i].base_frequency = 440.0f * powf(2.0f, (float)(note - 69) * 0.08333333f);
 
+            // Initialize voice oscillator params
+            voices[i].osc.freq = voices[i].base_frequency;
+            voices[i].osc.amp = 1.0f; // Scale via overall volume and velocity instead
+            voices[i].osc.phase = 0.0f;
+            voices[i].osc.modPhase = 0.0f;
+            voices[i].osc.timbre = global_timbre;
+            voices[i].osc.color = global_color;
 
-  if (noteCount < 2) {
-		//last note released. Begin the EG's RELEASE stage
-	  ADSR_keyOff(&amp_EG);
-	  ADSR_keyOff(&filterEG);
-		voice[0] = 0;
-		noteCount--;
-			if (noteCount < 0) {
-			  noteCount = 0;
-	    }
-  	}
+            // Exponential Velocity Scaling Curve (Natural dynamic expression)
+            float vel_norm = (float)velocity / 127.0f;
+            voices[i].velocity = vel_norm * vel_norm; // Squared for an authentic feel
 
-  if (noteCount > 1) {  //if a note is released that was held down, but not playing
-    for (int i = 0; i < 16; i++) {// find the note in the array
-      if (voice[i] == note) {
-        voice[i] = 0; //remove the note
-        for (int c = (i + 1); c < 16; c++) {
-          voice[i] = voice[c]; //shift all notes past the removed one, left by one place in array
-          ++i;
+            // Trigger this specific voice's hardware envelopes
+            voices[i].amp_EG.value_ = 0.01f;
+            voices[i].filterEG.value_ = 0.01f;
+            ADSR_keyOn(&voices[i].amp_EG);
+            ADSR_keyOn(&voices[i].filterEG);
+            return;
         }
-        voice[15] = 0;
-        noteCount--;
-        break;
-      }
     }
-  }
 
+    // 3. Simple Voice Stealing: If 4 voices are full, steal the oldest slot (voice 0)
+    MIDInoteOff(voices[0].note);
+    MIDInoteOn(note, velocity);
+}
+
+void MIDInoteOff(uint8_t note) {
+    for (int i = 0; i < MAX_VOICES; i++) {
+        if (voices[i].note == note) {
+            // Put envelopes into release stage. Do NOT set voice note to 0 yet!
+            // Let the audio mixing code release the slot once the envelope hits IDLE.
+            ADSR_keyOff(&voices[i].amp_EG);
+            ADSR_keyOff(&voices[i].filterEG);
+        }
+    }
 }
 
 

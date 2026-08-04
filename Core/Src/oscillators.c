@@ -5,10 +5,10 @@ bool lut_initialized = false;
 
 
 Oscillator_t 		op1;
-Oscillator_t 		vibr_lfo;
-Oscillator_t 		pwm_lfo;
+//Oscillator_t 		vibr_lfo;  //with polyphone these are global
+//Oscillator_t 		pwm_lfo;//with polyphone these are global
 
-Oscillator_t 		filt_lfo;
+//Oscillator_t 		filt_lfo;   //with polyphone these are global
 
 
 float pwm=0;
@@ -80,13 +80,16 @@ float wave_fold(float x, float amount) {
     float limit = 1.0f - (amount * 0.8f);
     if (limit < 0.01f) limit = 0.01f; // Prevent division by zero/infinite loops
 
-    // A more stable way to fold without potentially infinite while-loops
-    // This maps the signal back and forth across the limit
-    while (x > limit || x < -limit) {
-        if (x > limit) x = 2.0f * limit - x;
-        if (x < -limit) x = -2.0f * limit - x;
-    }
-    return x;
+    // Fast, loop-free floating-point folding using triangular calculation
+    float inv_limit = 1.0f / limit;
+    float normalized = x * inv_limit;
+
+    // Mirroring calculation mapping values symmetrically across bounds
+    float folded = normalized - 4.0f * floorf(normalized * 0.25f + 0.5f);
+    folded = 2.0f * fabsf(folded) - 1.0f;
+    if (normalized < 0.0f) folded = -folded;
+
+    return folded * limit;
 }
 
 float Braids_Process(Oscillator_t * op) {
@@ -109,10 +112,16 @@ float Braids_Process(Oscillator_t * op) {
     return op->out;
 }
 
-void osc_set_timbre(Oscillator_t * op, uint8_t val) {
-    op->timbre = val / 127.0f;
+void osc_set_timbre(uint8_t val) {
+    global_timbre = val / 127.0f;
+    for(int i = 0; i < MAX_VOICES; i++) {
+        voices[i].osc.timbre = global_timbre;
+    }
 }
 
-void osc_set_color(Oscillator_t * op, uint8_t val) {
-    op->color = val / 127.0f;
+void osc_set_color(uint8_t val) {
+    global_color = val / 127.0f;
+    for(int i = 0; i < MAX_VOICES; i++) {
+        voices[i].osc.color = global_color;
+    }
 }

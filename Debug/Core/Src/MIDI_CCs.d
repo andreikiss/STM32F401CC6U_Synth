@@ -28,8 +28,9 @@ Core/Src/MIDI_CCs.o: ../Core/Src/MIDI_CCs.c ../Core/Inc/MIDI_CCs.h \
  ../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_pwr_ex.h \
  ../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_uart.h \
  ../Core/Inc/CONSTANTS.h ../Core/Inc/waveGen.h ../Core/Inc/oscillators.h \
- ../Core/Inc/math_tools.h ../Core/Inc/parameterFuncs.h \
- ../Core/Inc/MIDI_CCs.h ../Core/Inc/DSP-Filter.h ../Core/Inc/adsr.h
+ ../Core/Inc/math_tools.h ../Core/Inc/adsr.h ../Core/Inc/parameterFuncs.h \
+ ../Core/Inc/MIDI_CCs.h ../Core/Inc/DSP-Filter.h \
+ ../Core/Inc/oscillators.h
 ../Core/Inc/MIDI_CCs.h:
 ../Core/Inc/main.h:
 ../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal.h:
@@ -64,7 +65,8 @@ Core/Src/MIDI_CCs.o: ../Core/Src/MIDI_CCs.c ../Core/Inc/MIDI_CCs.h \
 ../Core/Inc/waveGen.h:
 ../Core/Inc/oscillators.h:
 ../Core/Inc/math_tools.h:
+../Core/Inc/adsr.h:
 ../Core/Inc/parameterFuncs.h:
 ../Core/Inc/MIDI_CCs.h:
 ../Core/Inc/DSP-Filter.h:
-../Core/Inc/adsr.h:
+../Core/Inc/oscillators.h:

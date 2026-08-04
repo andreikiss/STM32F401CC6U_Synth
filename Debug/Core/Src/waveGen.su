@@ -1,2 +1,2 @@
-../Core/Src/waveGen.c:47:6:Synth_Init	8	static
-../Core/Src/waveGen.c:71:6:make_sound	64	static
+../Core/Src/waveGen.c:46:6:Synth_Init	16	static
+../Core/Src/waveGen.c:92:6:make_sound	56	static

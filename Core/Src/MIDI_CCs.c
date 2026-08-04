@@ -18,6 +18,7 @@
 #include <stdint.h>
 #include <stdbool.h>
 #include "MIDI_CCs.h"
+#include "oscillators.h"
 /* Private function prototypes -----------------------------------------------*/
 void ProcessRXdMidiCCs(void);
 

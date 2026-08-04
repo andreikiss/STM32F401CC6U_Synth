@@ -15,6 +15,7 @@
 */
 
 #include "parameterFuncs.h"
+#include "oscillators.h"
 /* Private variables -----------------------------------------------*/
 float vol;
 uint8_t osc_sel;
@@ -44,12 +45,12 @@ void VibratoFreq_set(uint8_t val)
 /*-------------------------------------------------------*/
 // Map CC 6 (previously Select) to TIMBRE
 void OSC_Select(uint8_t val) {
-    osc_set_timbre(&op1, val);
+    osc_set_timbre( val);
 }
 
 // Map CC 99 (previously Duty Cycle) to COLOR
 void square_dutycycle(uint8_t val) {
-    osc_set_color(&op1, val);
+    osc_set_color( val);
 }
 /*---------------------------------------------------------------*/
 void pwm_amp_set(uint8_t val){

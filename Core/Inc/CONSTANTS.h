@@ -32,6 +32,10 @@
 #define MIDI_MAX				127.f 	// floating max value
 #define MIDI_CHANNEL			5	//0 = MIDI Chan 1, 15 = Midi Chan 16
 
+
+#define MAX_VOICES              4
+
+
 #if defined   (__GNUC__)        /* GNU Compiler */
     #define __ALIGN    __attribute__ ((aligned (4)))
 #endif /* __GNUC__ */

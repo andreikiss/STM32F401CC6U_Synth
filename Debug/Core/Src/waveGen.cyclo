@@ -1,2 +1,2 @@
-../Core/Src/waveGen.c:47:6:Synth_Init	1
-../Core/Src/waveGen.c:71:6:make_sound	9
+../Core/Src/waveGen.c:46:6:Synth_Init	2
+../Core/Src/waveGen.c:92:6:make_sound	10
