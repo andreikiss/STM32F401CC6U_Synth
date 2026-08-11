@@ -1,0 +1,9 @@
+../Core/Src/oscillators.c:16:6:init_sine_lut	24	static
+../Core/Src/oscillators.c:23:7:fast_sin	16	static
+../Core/Src/oscillators.c:40:6:osc_init	0	static
+../Core/Src/oscillators.c:50:9:BasicTriangle	0	static
+../Core/Src/oscillators.c:63:9:FLTR_Triangle_LFO	0	static
+../Core/Src/oscillators.c:77:7:wave_fold	16	static
+../Core/Src/oscillators.c:95:7:Braids_Process	24	static
+../Core/Src/oscillators.c:115:6:osc_set_timbre	0	static
+../Core/Src/oscillators.c:122:6:osc_set_color	0	static
