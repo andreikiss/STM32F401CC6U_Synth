@@ -143,6 +143,8 @@ void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart) {
 
 
 void procMIDI(void) {
+	//is anything still alive - then blink moth@f0ck3r
+	HAL_GPIO_TogglePin(GPIOC, GPIO_PIN_13);
 	// Isolieren des Befehlstyps (obere 4 Bits, z. B. 0x90)
 	  cmdType = MIDI_rx[0] & 0xF0;
 
