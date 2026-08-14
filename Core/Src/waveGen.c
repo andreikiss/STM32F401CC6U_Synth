@@ -76,14 +76,17 @@ void make_sound(uint16_t *buf , uint16_t length){
     float f1;
 
     // 1. Pitch Calc (Can stay outside loop)
-    float f0 = 440.0 * powf(2.0, (float)(currNote - 69) * 0.08333333) * bendFactor;
+    f0 = 440.0 * powf(2.0, (float)(currNote - 69) * 0.08333333) * bendFactor;
     f1 = f0 * (1 + vibr_lfo.out);
     op1.freq = f1;
-
+    env = ADSR_computeSample(&amp_EG);
     for (pos = 0; pos < length; pos++)
     {
-        // --- FIX: ADSR must be updated EVERY sample ---
-        env = ADSR_computeSample(&amp_EG);
+
+		/*--- vibrato lof calc ---*/
+		BasicTriangle(&vibr_lfo);
+
+		FLTR_Triangle_LFO(&filt_lfo);
 
         // --- OPTIMIZATION: Update filter every 16 samples instead of every 1 ---
         // This saves massive CPU without audible quality loss
