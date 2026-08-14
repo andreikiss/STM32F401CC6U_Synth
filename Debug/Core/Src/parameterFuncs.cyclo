@@ -1,9 +1,0 @@
-../Core/Src/parameterFuncs.c:31:6:SynthOut_amp_set	1
-../Core/Src/parameterFuncs.c:36:6:Vibrato_amp_set	1
-../Core/Src/parameterFuncs.c:41:6:VibratoFreq_set	1
-../Core/Src/parameterFuncs.c:47:6:OSC_Select	1
-../Core/Src/parameterFuncs.c:52:6:square_dutycycle	1
-../Core/Src/parameterFuncs.c:56:6:pwm_amp_set	1
-../Core/Src/parameterFuncs.c:60:6:pwm_freq_set	1
-../Core/Src/parameterFuncs.c:64:6:Filt1LFO_amp_set	1
-../Core/Src/parameterFuncs.c:70:6:Filt1LFO_freq_set	1
